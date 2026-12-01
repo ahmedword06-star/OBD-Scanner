@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فاحص السيارة OBD-II</title>
+<style>
+:root{--bg:#0f1419;--card:#1a2129;--line:#2a3441;--tx:#e8edf2;--mut:#8fa0b3;--ac:#3fb6ff;--ok:#3ddc84;--warn:#ffb020;--bad:#ff5c5c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.7 system-ui,"Segoe UI",Tahoma,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap}
+.hr{display:flex;gap:8px;align-items:center}
+h1{font-size:18px;margin:0}h2{font-size:16px;margin:0 0 8px}
+.pill{padding:3px 12px;border-radius:99px;background:#2a3441;font-size:13px}.pill.on{background:#12402a;color:var(--ok)}
+nav{display:flex;overflow-x:auto;border-bottom:1px solid var(--line)}
+nav button{flex:1;min-width:90px;background:none;border:0;color:var(--mut);padding:12px 8px;font:inherit;cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{color:var(--ac);border-color:var(--ac)}
+main{max-width:860px;margin:auto;padding:14px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+button.b,select,input{font:inherit;border-radius:8px;border:1px solid var(--line);padding:9px 14px;background:#232d38;color:var(--tx)}
+button.b{cursor:pointer}button.b:hover{border-color:var(--ac)}
+button.pri{background:var(--ac);color:#04121c;border-color:var(--ac);font-weight:600}
+button.dng{background:#3a1a1a;border-color:var(--bad);color:#ffb0b0}
+button.sm{padding:3px 12px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.mut{color:var(--mut);font-size:13px}
+#msg{margin:0 0 12px;padding:10px 14px;border-radius:8px;display:none}
+#msg.ok{display:block;background:#12402a}#msg.bad{display:block;background:#4a1a1a}#msg.inf{display:block;background:#1d3550}
+.dtc{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.dtc a{color:var(--ac);font-size:13px;text-decoration:none}.dtc b{color:var(--warn);font-family:monospace;font-size:16px;min-width:64px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.g{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.g .v{font-size:26px;font-weight:700;color:var(--ac)}.g .v small{font-size:12px;color:var(--mut)}
+.bar{height:5px;background:#2a3441;border-radius:3px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);width:0}
+#log{white-space:pre-wrap;font:12px/1.5 monospace;direction:ltr;text-align:left;max-height:220px;overflow:auto;background:#0a0e12;padding:8px;border-radius:8px;color:#9fb3c8}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start}
+.warn{border-color:var(--warn)}
+@media print{body *{visibility:hidden}#report,#report *{visibility:visible}#report{position:absolute;inset:0;background:#fff;color:#000;padding:20px}td,th{border-color:#999}}
+</style>
+</head>
+<body>
+<header><h1 id="h1"></h1><div class="hr"><button class="b sm" id="bLang"></button><div id="stat" class="pill"></div></div></header>
+<nav id="tabs">
+<button data-t="conn" class="on" data-i18n="tConn"></button><button data-t="dtc" data-i18n="tDtc"></button><button data-t="live" data-i18n="tLive"></button><button data-t="mb" data-i18n="tMb"></button><button data-t="rep" data-i18n="tRep"></button>
+</nav>
+<main>
+<div id="msg"></div>
+
+<section id="conn" class="tab on">
+<div class="card">
+<h2 data-i18n="hConn"></h2>
+<div class="row">
+<button class="b pri" id="bBle" data-i18n="bBle"></button>
+<button class="b" id="bSer" data-i18n="bSer"></button>
+<button class="b" id="bWifi" data-i18n="bWifi"></button>
+<button class="b" id="bSim" data-i18n="bSim"></button>
+<button class="b dng" id="bOff" style="display:none" data-i18n="bOff"></button>
+</div>
+<div class="row"><span data-i18n="wifiRelay"></span> <input id="relayUrl" dir="ltr" style="flex:1;min-width:190px" placeholder="http://192.168.43.5:8080"> <span data-i18n="wifiHost"></span> <input id="wifiHost" value="192.168.0.10" dir="ltr" style="width:140px"> <span>:</span> <input id="wifiPort" value="35000" dir="ltr" style="width:76px"></div>
+<div class="row mut"><span data-i18n="baud"></span> <select id="baud"><option>38400</option><option>9600</option><option>115200</option></select></div>
+<p class="mut" data-i18n="tip1"></p>
+</div>
+<div class="card warn">
+<h2 data-i18n="hBt"></h2>
+<p class="mut" data-i18n-html="tipBt"></p>
+</div>
+<div class="card">
+<h2 data-i18n="hWifi"></h2>
+<p class="mut" data-i18n-html="tipWifi"></p>
+</div>
+<div class="card" id="veh" style="display:none"><h2 data-i18n="hVeh"></h2><div id="vehBody"></div></div>
+<div class="card"><h2 data-i18n="hLog"></h2><div id="log"></div></div>
+</section>
+
+<section id="dtc" class="tab">
+<div class="card">
+<div class="row"><button class="b pri" id="bRead" data-i18n="bRead"></button><button class="b dng" id="bClear" data-i18n="bClear"></button></div>
+<div id="mil" class="mut"></div>
+</div>
+<div class="card"><h2 data-i18n="hStored"></h2><div id="dS" class="mut">—</div></div>
+<div class="card"><h2 data-i18n="hPend"></h2><div id="dP" class="mut">—</div></div>
+<div class="card"><h2 data-i18n="hPerm"></h2><div id="dM" class="mut">—</div></div>
+</section>
+
+<section id="live" class="tab">
+<div class="row"><button class="b pri" id="bLive"></button></div>
+<p class="mut" data-i18n="liveWarn"></p>
+<div class="grid" id="grid"></div>
+</section>
+
+<section id="mb" class="tab">
+<div class="card warn">
+<h2 data-i18n="hMb"></h2>
+<p class="mut" data-i18n="tipMb"></p>
+<div class="row">
+<select id="range"><option value="e0-e7" data-i18n="optQuick"></option><option value="00-df" data-i18n="optWide"></option></select>
+<button class="b pri" id="bScan" data-i18n="bScan"></button>
+</div>
+<div id="prog" class="mut"></div>
+</div>
+<div id="extOut"></div>
+</section>
+
+<section id="rep" class="tab">
+<div class="card">
+<div class="row"><button class="b pri" id="bRep" data-i18n="bRep"></button><button class="b" id="bPrint" data-i18n="bPrint"></button><button class="b" id="bCopy" data-i18n="bCopy"></button></div>
+</div>
+<div id="report" class="card mut" data-i18n="repHint"></div>
+</section>
+</main>
+
+<script>
+/* ---------- i18n ---------- */
+const I={
+ar:{
+title:'فاحص السيارة OBD-II',disc:'غير متصل',conn:'متصل',
+tConn:'الاتصال',tDtc:'الأعطال',tLive:'بيانات مباشرة',tMb:'وحدات إضافية (مرسيدس)',tRep:'التقرير',
+hConn:'الاتصال بالجهاز',bBle:'بلوتوث BLE',bSer:'منفذ تسلسلي (USB / بلوتوث مقترن)',bWifi:'واي فاي (عبر الوسيط)',wifiRelay:'عنوان الوسيط:',wifiHost:'عنوان الجهاز:',bSim:'وضع المحاكاة (بدون سيارة)',bOff:'قطع الاتصال',baud:'سرعة المنفذ التسلسلي:',
+tip1:'شغّل السيارة (الإشعال ON) وركّب الجهاز في منفذ OBD قبل الاتصال. استخدم متصفح Chrome أو Edge.',
+hWifi:'واي فاي — كيف يشتغل',
+tipWifi:'وضع «واي فاي» يشتغل على <b>الآيفون</b> أيضاً، لكنه يحتاج برنامج الوسيط على اللابتوب (obd-relay.js): اللابتوب يتصل بجهاز ELM327 بالواي فاي، وتلفونك يفتح هالصفحة من اللابتوب نفسه. افتح الصفحة من عنوان الوسيط (مثلاً http://192.168.43.5:8080) وبيتعبى العنوان تلقائياً. جهاز الواي فاي الافتراضي 192.168.0.10:35000 — غيّره إذا جهازك مختلف.',
+errWifi:'تعذّر الاتصال بالوسيط. تأكد أن برنامج الوسيط شغّال على اللابتوب وأن التلفون واللابتوب على نفس الشبكة.',
+errWifiUrl:'اكتب عنوان الوسيط أول (مثلاً http://192.168.43.5:8080).',
+errWifiCmd:'الوسيط ما رد على الأمر.',
+hBt:'مهم: نوع البلوتوث',
+tipBt:'المتصفح يدعم فقط أجهزة <b>BLE</b> (Bluetooth Low Energy) عبر زر «بلوتوث BLE». معظم أجهزة ELM327 الرخيصة بلوتوث <b>كلاسيكي</b> ولا تظهر في المتصفح. في هالحالة: اقرنها (Pair) مع كمبيوتر ويندوز/ماك/لينكس، وتظهر كمنفذ COM، واتصل عبر «المنفذ التسلسلي». على الجوال، استخدم جهاز BLE (مثل Vgate iCar Pro BLE أو Veepeak BLE أو OBDLink CX).',
+hVeh:'معلومات السيارة',hLog:'سجل الأوامر',
+bRead:'قراءة الأعطال',bClear:'مسح الأعطال',hStored:'مخزّنة (Stored)',hPend:'معلّقة (Pending)',hPerm:'دائمة (Permanent)',
+bLive:'ابدأ القراءة المباشرة',bLiveStop:'إيقاف القراءة',liveWarn:'لا تراقب الشاشة وإنت تسوق، خلّ أحد يساعدك.',
+hMb:'فحص وحدات التحكم الإضافية (تجريبي)',
+tipMb:'الفحص العادي OBD-II يقرأ أعطال المحرك والانبعاثات فقط. أعطال مرسيدس الأخرى (ABS/ESP، الوسائد الهوائية، ناقل الحركة، SAM، الإضاءة…) تحتاج بروتوكول UDS على عناوين CAN خاصة بكل موديل. هذي الميزة ترسل طلب قراءة أعطال UDS لمجموعة عناوين وتعرض اللي يرد. النتيجة تعتمد على الموديل وجودة جهاز ELM327 (النسخ المقلّدة غالباً ضعيفة هنا). للتشخيص الكامل لمرسيدس يُفضّل جهاز مخصص (مثل Xentry).',
+optQuick:'عناوين المحرك والناقل 7E0–7E7 (سريع)',optWide:'مسح واسع 700–7DF (حوالي دقيقة)',bScan:'فحص الوحدات',
+bRep:'إنشاء تقرير فحص كامل',bPrint:'طباعة / PDF',bCopy:'نسخ النص',repHint:'اضغط «إنشاء تقرير فحص كامل».',
+notConn:'اتصل بالسيارة أول.',errNotConn:'غير متصل',errTimeout:'انتهت المهلة: ',errLog:'خطأ: ',
+noResp:'لا استجابة من السيارة (',
+noReplyCar:'ما فيه رد من السيارة. تأكد أن الإشعال ON وأن الجهاز مركّب زين في منفذ OBD.',
+noWebBt:'المتصفح ما يدعم Web Bluetooth. استخدم Chrome (أندرويد/كمبيوتر).',
+noChar:'ما لقيت قناة كتابة/استقبال. الجهاز غالباً بلوتوث كلاسيكي وليس BLE.',
+noSerial:'المتصفح ما يدعم Web Serial. استخدم Chrome أو Edge على كمبيوتر.',
+lost:'انقطع الاتصال',
+milOn:'⚠️ لمبة الفحص (MIL) مضاءة — عدد الأعطال: ',milOff:'✅ لمبة الفحص مطفية',
+vehProto:'البروتوكول',vehVin:'رقم الهيكل VIN',vehMake:'الشركة',vehSup:'حساسات مدعومة',na:'غير متوفر',
+mbYes:'مرسيدس-بنز ✔',notMb:'غير مرسيدس / غير معروفة',slow:'بطيء',fast:'سريع',
+connecting:'جاري الاتصال…',connected:'تم الاتصال ✔',mbCar:' — سيارة مرسيدس',
+noDtc:'لا توجد أعطال ✔',readDone:'تمت قراءة الأعطال',
+clearConfirm:'مسح الأعطال يطفي لمبة الفحص ويمسح بيانات الـ Freeze Frame وحالة الجاهزية، وقد يفشل فحص الانبعاثات حتى تكتمل دورة القيادة. تأكد أن السيارة واقفة والمحرك مطفي أو في وضع التشغيل. متابعة؟',
+clearFail:'ما تم المسح: ',clearOk:'تم مسح الأعطال. أعد القراءة للتأكد.',
+noPids:'لا توجد حساسات مدعومة.',
+p0C:'دورات المحرك',p0D:'السرعة',p05:'حرارة سائل التبريد',p04:'حمل المحرك',p11:'وضع الخانق',p0F:'حرارة هواء السحب',p2F:'مستوى الوقود',p42:'جهد البطارية',p5C:'حرارة الزيت',p0B:'ضغط المانيفولد',p10:'تدفق الهواء MAF',p1F:'زمن تشغيل المحرك',
+ecm:'المحرك (ECM)',tcm:'ناقل الحركة (TCM)',unkEcu:'وحدة غير معروفة',unit:'وحدة',
+notCan:'هالسيارة ما تستخدم CAN، الفحص الإضافي غير مدعوم.',scanning:'فحص ',scanDone:'انتهى الفحص.',
+extUnsup:'ترد لكن لا تدعم الأمر (رمز 7F ',bClearUnit:'مسح أعطال هذه الوحدة',
+extNone:'لا توجد وحدات ردّت. جرّب المسح الواسع، أو الموديل يستخدم عناوين/بروتوكول مختلف.',
+clearUnitConfirm:'مسح أعطال الوحدة ',clearUnitOk:'تم مسح أعطال الوحدة. أعد الفحص للتأكد.',
+repTitle:'تقرير فحص السيارة',stored:'أعطال مخزّنة',pending:'أعطال معلّقة',permanent:'أعطال دائمة',none:'لا يوجد',noneOk:'لا يوجد ✔',
+milLbl:'لمبة الفحص',milOnShort:'مضاءة',milOffShort:'مطفية',faultsWord:'عطل',extHdr:'— وحدات إضافية —',noFaults:'لا أعطال',unsupp:'غير مدعوم',
+sensHdr:'قراءات الحساسات',repOk:'تم إنشاء التقرير',genFirst:'أنشئ التقرير أول.',copied:'تم النسخ',
+lImg:'🖼 صور',lYt:'▶ يوتيوب',lGg:'🔎 قوقل',
+genericDesc:'كود عام (SAE) — لا يوجد وصف محلي',mfrDesc:'كود خاص بالشركة المصنّعة — راجع دليل مرسيدس',
+specMakeVin:'الشركة (من الـ VIN)',unknown:'غير معروفة',specYearApprox:'سنة الموديل (تقريبي)',specRegion:'منطقة التصنيع',
+fetching:'جاري جلب المواصفات من الإنترنت…',
+nhtsaNone:'قاعدة بيانات NHTSA ما فيها تفاصيل هالسيارة (شائع للسيارات غير الأمريكية). المعروض فك الـ VIN الأساسي فقط.',
+nhtsaFail:'ما قدرت أجلب المواصفات من الإنترنت (تأكد من اتصالك). المعروض فك الـ VIN الأساسي فقط.',
+simNote:'بيانات تجريبية من وضع المحاكاة.',
+f_Make:'الشركة',f_Model:'الموديل',f_Trim:'الفئة',f_ModelYear:'سنة الموديل',f_BodyClass:'نوع الهيكل',f_DriveType:'الدفع',f_EngineModel:'رمز المحرك',f_DisplacementL:'سعة المحرك (لتر)',f_EngineCylinders:'عدد السلندرات',f_FuelTypePrimary:'الوقود',f_TransmissionStyle:'ناقل الحركة',f_Doors:'الأبواب',f_PlantCountry:'بلد التصنيع',f_Engine:'المحرك',
+sBody:'سيدان',sEngine:'M273 — V8 بنزين 5.5 لتر (388 حصان)',sTrans:'7G-Tronic أوتوماتيك (722.9)',sDrive:'خلفي',sPlant:'ألمانيا (زيندلفينغن)',simAtz:'ELM327 v1.5 (محاكاة)',
+langBtn:'English'
+},
+en:{
+title:'Car Scanner OBD-II',disc:'Disconnected',conn:'Connected',
+tConn:'Connection',tDtc:'Fault codes',tLive:'Live data',tMb:'Extra modules (Mercedes)',tRep:'Report',
+hConn:'Connect to adapter',bBle:'Bluetooth BLE',bSer:'Serial port (USB / paired Bluetooth)',bWifi:'Wi-Fi (via relay)',wifiRelay:'Relay address:',wifiHost:'Adapter IP:',bSim:'Simulation mode (no car)',bOff:'Disconnect',baud:'Serial baud rate:',
+tip1:'Turn the ignition ON and plug the adapter into the OBD port before connecting. Use Chrome or Edge.',
+hWifi:'Wi-Fi — how it works',
+tipWifi:'The “Wi-Fi” mode also works on <b>iPhone</b>, but it needs the relay program on the laptop (obd-relay.js): the laptop connects to the ELM327 adapter over Wi-Fi, and your phone opens this page from the laptop itself. Open the page from the relay address (e.g. http://192.168.43.5:8080) and the address fills in automatically. Default Wi-Fi adapter is 192.168.0.10:35000 — change it if yours is different.',
+errWifi:'Couldn’t reach the relay. Make sure the relay program is running on the laptop and the phone and laptop are on the same network.',
+errWifiUrl:'Enter the relay address first (e.g. http://192.168.43.5:8080).',
+errWifiCmd:'The relay didn’t answer the command.',
+hBt:'Important: Bluetooth type',
+tipBt:'The browser only supports <b>BLE</b> (Bluetooth Low Energy) adapters, via the “Bluetooth BLE” button. Most cheap ELM327 adapters use <b>classic</b> Bluetooth and will not appear in the browser. In that case: pair the adapter with a Windows/Mac/Linux computer, it shows up as a COM port, then connect with “Serial port”. On a phone, use a BLE adapter (e.g. Vgate iCar Pro BLE, Veepeak BLE or OBDLink CX).',
+hVeh:'Vehicle info',hLog:'Command log',
+bRead:'Read codes',bClear:'Clear codes',hStored:'Stored',hPend:'Pending',hPerm:'Permanent',
+bLive:'Start live reading',bLiveStop:'Stop reading',liveWarn:'Don’t watch the screen while driving — have someone help you.',
+hMb:'Extra control-unit scan (experimental)',
+tipMb:'Standard OBD-II only reads engine and emissions faults. Other Mercedes modules (ABS/ESP, airbags, transmission, SAM, lighting…) need the UDS protocol on model-specific CAN addresses. This feature sends a UDS read-faults request to a range of addresses and shows whichever ones reply. Results depend on the model and the quality of your ELM327 adapter (clones are often weak here). For full Mercedes diagnostics a dedicated tool (e.g. Xentry) is recommended.',
+optQuick:'Engine & transmission addresses 7E0–7E7 (quick)',optWide:'Wide scan 700–7DF (about a minute)',bScan:'Scan modules',
+bRep:'Generate full report',bPrint:'Print / PDF',bCopy:'Copy text',repHint:'Press “Generate full report”.',
+notConn:'Connect to the car first.',errNotConn:'Not connected',errTimeout:'Timeout: ',errLog:'Error: ',
+noResp:'No response from the car (',
+noReplyCar:'No reply from the car. Make sure the ignition is ON and the adapter is firmly plugged into the OBD port.',
+noWebBt:'This browser doesn’t support Web Bluetooth. Use Chrome (Android/desktop).',
+noChar:'No read/write channel found. The adapter is probably classic Bluetooth, not BLE.',
+noSerial:'This browser doesn’t support Web Serial. Use Chrome or Edge on a computer.',
+lost:'Connection lost',
+milOn:'⚠️ Check-engine light (MIL) is ON — fault count: ',milOff:'✅ Check-engine light is off',
+vehProto:'Protocol',vehVin:'VIN',vehMake:'Make',vehSup:'Supported sensors',na:'Not available',
+mbYes:'Mercedes-Benz ✔',notMb:'Not Mercedes / unknown',slow:'slow',fast:'fast',
+connecting:'Connecting…',connected:'Connected ✔',mbCar:' — Mercedes car',
+noDtc:'No fault codes ✔',readDone:'Codes read',
+clearConfirm:'Clearing codes turns off the check-engine light and erases freeze-frame data and readiness status; the emissions test may fail until a drive cycle completes. Make sure the car is stationary, with the engine off or in ignition-on mode. Continue?',
+clearFail:'Clear failed: ',clearOk:'Codes cleared. Read again to confirm.',
+noPids:'No supported sensors.',
+p0C:'Engine RPM',p0D:'Speed',p05:'Coolant temp',p04:'Engine load',p11:'Throttle position',p0F:'Intake air temp',p2F:'Fuel level',p42:'Battery voltage',p5C:'Oil temp',p0B:'Manifold pressure',p10:'MAF air flow',p1F:'Engine run time',
+ecm:'Engine (ECM)',tcm:'Transmission (TCM)',unkEcu:'Unknown module',unit:'Module',
+notCan:'This car doesn’t use CAN; the extra scan isn’t supported.',scanning:'Scanning ',scanDone:'Scan finished.',
+extUnsup:'Responds but doesn’t support the request (code 7F ',bClearUnit:'Clear this module’s codes',
+extNone:'No modules replied. Try the wide scan, or the model uses different addresses/protocol.',
+clearUnitConfirm:'Clear codes of module ',clearUnitOk:'Module codes cleared. Scan again to confirm.',
+repTitle:'Car diagnostic report',stored:'Stored codes',pending:'Pending codes',permanent:'Permanent codes',none:'None',noneOk:'None ✔',
+milLbl:'Check-engine light',milOnShort:'ON',milOffShort:'Off',faultsWord:'faults',extHdr:'— Extra modules —',noFaults:'No faults',unsupp:'Unsupported',
+sensHdr:'Sensor readings',repOk:'Report generated',genFirst:'Generate the report first.',copied:'Copied',
+lImg:'🖼 Images',lYt:'▶ YouTube',lGg:'🔎 Google',
+genericDesc:'Generic (SAE) code — no local description',mfrDesc:'Manufacturer-specific code — check the Mercedes manual',
+specMakeVin:'Make (from VIN)',unknown:'Unknown',specYearApprox:'Model year (approx.)',specRegion:'Build region',
+fetching:'Fetching specs from the internet…',
+nhtsaNone:'The NHTSA database has no details for this car (common for non-US models). Showing basic VIN decode only.',
+nhtsaFail:'Couldn’t fetch specs from the internet (check your connection). Showing basic VIN decode only.',
+simNote:'Sample data from simulation mode.',
+f_Make:'Make',f_Model:'Model',f_Trim:'Trim',f_ModelYear:'Model year',f_BodyClass:'Body type',f_DriveType:'Drive',f_EngineModel:'Engine code',f_DisplacementL:'Displacement (L)',f_EngineCylinders:'Cylinders',f_FuelTypePrimary:'Fuel',f_TransmissionStyle:'Transmission',f_Doors:'Doors',f_PlantCountry:'Plant country',f_Engine:'Engine',
+sBody:'Sedan',sEngine:'M273 — 5.5 L V8 petrol (388 hp)',sTrans:'7G-Tronic automatic (722.9)',sDrive:'RWD',sPlant:'Germany (Sindelfingen)',simAtz:'ELM327 v1.5 (simulation)',
+langBtn:'العربية'
+}};
+let L='ar';
+try{const s=localStorage.getItem('lang');if(s==='ar'||s==='en')L=s;else if(!/^ar/i.test(navigator.language||'ar'))L='en'}catch(e){}
+const t=k=>(I[L]&&I[L][k])??I.en[k]??k;
+
+const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const h2=n=>n.toString(16).toUpperCase().padStart(2,'0');
+const logEl=$('#log');
+function log(x){logEl.textContent+=x+'\n';logEl.scrollTop=1e9}
+function msg(x,c='inf'){const m=$('#msg');m.className=c;m.textContent=x}
+async function run(f){try{await f()}catch(e){msg(e.message||String(e),'bad');log(t('errLog')+(e.message||e))}}
+const dateStr=()=>new Date().toLocaleString(L==='ar'?'ar-AE':'en-GB');
+
+let tr=null,waiter=null,chain=Promise.resolve();
+const S={isCan:false,proto:'',vin:'',mil:null,milN:0,sup:new Set(),live:false,snap:{},ext:[],scanned:false,lastDtc:null,rep:null,prog:null,spec:[],specKind:null};
+
+/* ---------- ELM327 ---------- */
+let lastRaw='';
+function onData2(x){lastRaw+=x;if(lastRaw.includes('>')){const r=lastRaw;lastRaw='';const w=waiter;waiter=null;if(w)w(r)}}
+function rawNow(cmd,to){return new Promise((res,rej)=>{
+  if(!tr)return rej(new Error(t('errNotConn')));
+  lastRaw='';
+  const tm=setTimeout(()=>{waiter=null;rej(new Error(t('errTimeout')+cmd))},to);
+  waiter=r=>{clearTimeout(tm);
+    const lines=r.split(/[\r\n]+/).map(s=>s.replace('>','').trim()).filter(s=>s&&s!==cmd&&!/^SEARCHING/i.test(s));
+    log('> '+cmd+'\n< '+lines.join(' | '));res(lines)};
+  Promise.resolve(tr.write(cmd+'\r')).catch(e=>{clearTimeout(tm);rej(e)});
+})}
+function raw(cmd,to=5000){const p=chain.then(()=>rawNow(cmd,to));chain=p.catch(()=>{});return p}
+
+function messages(lines){
+  const msgs=[];let cur=null;
+  const push=(c,s)=>s.split(/\s+/).filter(Boolean).forEach(x=>{if(/^[0-9A-F]{2}$/.test(x))c.push(parseInt(x,16))});
+  for(const l of lines){
+    const u=l.toUpperCase();
+    if(/^[0-9A-F]{3}$/.test(u)){cur=[];msgs.push(cur);continue}
+    const m=u.match(/^[0-9A-F]:\s*(.*)$/);
+    if(m){if(!cur){cur=[];msgs.push(cur)}push(cur,m[1]);continue}
+    const tk=u.split(/\s+/);
+    if(!tk.every(x=>/^[0-9A-F]{2}$/.test(x)))continue;
+    cur=[];msgs.push(cur);push(cur,u);
+  }
+  return msgs.filter(m=>m.length);
+}
+const errIn=l=>l.find(x=>/UNABLE|ERROR|STOPPED|BUS|\?/i.test(x));
+
+async function pid(p){
+  const l=await raw('01'+p),n=parseInt(p,16);
+  for(const m of messages(l))for(let i=0;i<m.length-1;i++)if(m[i]===0x41&&m[i+1]===n)return m.slice(i+2);
+  return null;
+}
+function dtcName(a,b){return 'PCBU'[a>>6]+((a>>4)&3)+(a&15).toString(16).toUpperCase()+h2(b)[0]+h2(b)[1]}
+async function readDtc(mode){
+  const l=await raw(mode,6000),resp=parseInt(mode,16)+0x40,out=[];
+  const ms=messages(l);
+  if(!ms.length&&errIn(l))throw new Error(t('noResp')+errIn(l)+')');
+  for(const m of ms){
+    if(m[0]!==resp)continue;
+    let d=m.slice(1);
+    if(S.isCan){d=d.slice(1,1+d[0]*2)}
+    for(let i=0;i+1<d.length;i+=2){if(d[i]===0&&d[i+1]===0)continue;out.push(dtcName(d[i],d[i+1]))}
+  }
+  return [...new Set(out)];
+}
+
+const PROTO_BASE={1:'SAE J1850 PWM',2:'SAE J1850 VPW',3:'ISO 9141-2',6:'CAN 11-bit 500k',7:'CAN 29-bit 500k',8:'CAN 11-bit 250k',9:'CAN 29-bit 250k'};
+const protoName=p=>p==='4'?'ISO 14230 (KWP '+t('slow')+')':p==='5'?'ISO 14230 (KWP '+t('fast')+')':(PROTO_BASE[p]||p);
+const MB=['WDB','WDC','WDD','WDF','W1K','W1N','W1V','W1W','W1Y','4JG','55S','WMX','9BM'];
+const isMb=()=>S.vin&&MB.includes(S.vin.slice(0,3));
+
+async function initElm(){
+  await raw('ATZ',5000);
+  for(const c of['ATE0','ATL0','ATS1','ATH0','ATCAF1','ATSP0'])await raw(c);
+  const r=await raw('0100',20000);
+  if(!messages(r).length)throw new Error(t('noReplyCar'));
+  const p=(await raw('ATDPN')).join('');
+  S.proto=p.slice(-1);S.isCan=/[6-9]/.test(S.proto);
+}
+async function detectPids(){
+  S.sup=new Set();
+  for(let base=0;base<=0x60;base+=0x20){
+    const d=await pid(h2(base));
+    if(!d||d.length<4)break;
+    for(let i=0;i<32;i++)if(d[i>>3]&(0x80>>(i%8)))S.sup.add(base+i+1);
+    if(!(d[3]&1))break;
+  }
+}
+async function readVin(){
+  S.vin='';
+  try{
+    const l=await raw('0902',8000);let s='';
+    for(const m of messages(l)){const i=m.indexOf(0x49);if(i<0)continue;
+      s+=m.slice(i+3).filter(b=>b>=0x30&&b<=0x5A&&!(b>0x39&&b<0x41)).map(b=>String.fromCharCode(b)).join('')}
+    S.vin=s.slice(0,17);
+  }catch(e){}
+}
+async function readMil(){
+  const d=await pid('01');
+  if(d){S.mil=!!(d[0]&0x80);S.milN=d[0]&0x7F}
+  renderMil(!!d);
+}
+function renderMil(has=S.mil!==null){
+  $('#mil').textContent=has&&S.mil!==null?(S.mil?t('milOn')+S.milN:t('milOff')):'';
+}
+
+/* ---------- Transports ---------- */
+async function connectBle(){
+  if(!navigator.bluetooth)throw new Error(t('noWebBt'));
+  const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[0xFFF0,0xFFE0,0x18F0,0xFFE5,0xFFE9,'e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455']});
+  const srv=await dev.gatt.connect();let W=null,N=null;
+  for(const s of await srv.getPrimaryServices()){
+    let w=null,n=null;
+    for(const c of await s.getCharacteristics()){
+      if(!n&&(c.properties.notify||c.properties.indicate))n=c;
+      if(!w&&(c.properties.write||c.properties.writeWithoutResponse))w=c;
+    }
+    if(w&&n){W=w;N=n;break}
+  }
+  if(!W)throw new Error(t('noChar'));
+  const dec=new TextDecoder(),enc=new TextEncoder();
+  N.addEventListener('characteristicvaluechanged',e=>onData2(dec.decode(e.target.value)));
+  await N.startNotifications();
+  dev.addEventListener('gattserverdisconnected',onDisc);
+  return{write:async s=>{const b=enc.encode(s);
+    for(let i=0;i<b.length;i+=20){const ch=b.slice(i,i+20);
+      if(W.properties.writeWithoutResponse)await W.writeValueWithoutResponse(ch);else await W.writeValue(ch)}},
+    close:async()=>{try{dev.gatt.disconnect()}catch(e){}}};
+}
+async function connectSerial(){
+  if(!navigator.serial)throw new Error(t('noSerial'));
+  const port=await navigator.serial.requestPort();
+  await port.open({baudRate:+$('#baud').value});
+  const w=port.writable.getWriter(),rd=port.readable.getReader(),enc=new TextEncoder(),dec=new TextDecoder();
+  let on=true;
+  (async()=>{try{while(on){const{value,done}=await rd.read();if(done)break;onData2(dec.decode(value))}}catch(e){}onDisc()})();
+  return{write:s=>w.write(enc.encode(s)),close:async()=>{on=false;
+    try{await rd.cancel()}catch(e){}try{w.releaseLock();rd.releaseLock()}catch(e){}try{await port.close()}catch(e){}}};
+}
+function connectSim(){
+  const sim={hdr:'7DF'};
+  return{write:async s=>{const c=s.trim().toUpperCase();setTimeout(()=>onData2(simResp(c,sim)+'\r\r>'),40)},close:async()=>{}};
+}
+/* ---------- Wi-Fi via relay (laptop) ---------- */
+/* The page cannot open a raw TCP socket to a Wi-Fi ELM327 (no browser can,
+   on iPhone or anywhere). Instead it talks to obd-relay.js on the laptop:
+   page --HTTP--> relay --TCP--> ELM327 (default 192.168.0.10:35000).
+   The relay returns the full ELM reply (ending with '>'), so onData2
+   resolves the pending command exactly like the BLE/serial transports. */
+async function connectWifi(){
+  const base=($('#relayUrl').value||'').trim().replace(/\/+$/,'');
+  if(!base)throw new Error(t('errWifiUrl'));
+  const host=($('#wifiHost').value||'').trim()||'192.168.0.10';
+  const port=+($('#wifiPort').value||35000);
+  let r,j;
+  try{
+    r=await fetch(base+'/api/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({host,port})});
+    j=await r.json();
+  }catch(e){throw new Error(t('errWifi'))}
+  if(!j.ok)throw new Error(j.error||t('errWifi'));
+  return{
+    write:async s=>{
+      const cmd=s.replace(/\r$/,'');
+      let rr,jj;
+      try{
+        rr=await fetch(base+'/api/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd})});
+        jj=await rr.json();
+      }catch(e){throw new Error(t('errWifi'))}
+      if(!jj.ok)throw new Error(jj.error||t('errWifiCmd'));
+      onData2(jj.response||'');
+    },
+    close:async()=>{try{await fetch(base+'/api/disconnect',{method:'POST'})}catch(e){}}
+  };
+}
+/* Simulated Mercedes S 500 (W221, 2008) */
+function simResp(c,sim){
+  const j=()=>Math.round(Math.random()*8);
+  if(c.startsWith('ATSH')){sim.hdr=c.slice(4);return'OK'}
+  if(c==='ATZ')return t('simAtz');
+  if(c==='ATDPN')return'A6';
+  if(c.startsWith('AT'))return'OK';
+  const T={'0100':'41 00 BE 3F A8 13','0120':'41 20 00 03 00 01','0140':'41 40 60 00 00 00','0101':'41 01 83 07 E5 00',
+    '03':'43 03 01 71 01 74 04 30','07':'47 01 03 02 00 00 00','0A':'4A 00 00 00 00 00 00','04':'44','14FFFFFF':'54',
+    '0902':'014\r0: 49 02 01 57 44 44\r1: 32 32 31 31 37 31 38\r2: 41 31 32 33 34 35 36',
+    '0105':'41 05 82','010F':'41 0F 4F','012F':'41 2F 80','0142':'41 42 35 E8','010B':'41 0B 23','0110':'41 10 02 58','011F':'41 1F 01 2C'};
+  if(T[c])return T[c];
+  if(c==='010C'){const v=(640+j()*10)*4;return'41 0C '+h2(v>>8)+' '+h2(v&255)}
+  if(c==='010D')return'41 0D 00';
+  if(c==='0104')return'41 04 '+h2(40+j());
+  if(c==='0111')return'41 11 '+h2(30+j());
+  if(c==='1902FF'){
+    if(sim.hdr==='7E0')return'00B\r0: 59 02 FF 01 71 00\r1: 2F 01 74 00 2F';
+    if(sim.hdr==='7E1')return'59 02 FF 08 41 00 2F';
+    return'NO DATA';
+  }
+  return'NO DATA';
+}
+
+/* ---------- Vehicle specs (VIN decode) ---------- */
+const WMI={WDB:['Mercedes-Benz','مرسيدس-بنز'],WDC:['Mercedes-Benz (SUV)','مرسيدس-بنز (SUV)'],WDD:['Mercedes-Benz','مرسيدس-بنز'],WDF:['Mercedes-Benz (van)','مرسيدس-بنز (فان)'],
+W1K:['Mercedes-Benz','مرسيدس-بنز'],W1N:['Mercedes-Benz (SUV)','مرسيدس-بنز (SUV)'],W1V:['Mercedes-Benz (van)','مرسيدس-بنز (فان)'],W1W:['Mercedes-Benz','مرسيدس-بنز'],W1Y:['Mercedes-Benz','مرسيدس-بنز'],
+'4JG':['Mercedes-Benz (USA)','مرسيدس-بنز (أمريكا)'],'55S':['Mercedes-Benz (USA)','مرسيدس-بنز (أمريكا)'],
+JTD:['Toyota','تويوتا'],JTE:['Toyota (SUV)','تويوتا (SUV)'],JTM:['Toyota (SUV)','تويوتا (SUV)'],JTH:['Lexus','لكزس'],JTJ:['Lexus','لكزس'],JT2:['Toyota','تويوتا'],JT3:['Toyota','تويوتا'],JT4:['Toyota','تويوتا'],JTN:['Toyota','تويوتا'],JTF:['Toyota (van)','تويوتا (فان)'],
+JN1:['Nissan','نيسان'],JN8:['Nissan (SUV)','نيسان (SUV)'],JNK:['Infiniti','إنفينيتي'],JNR:['Infiniti','إنفينيتي'],JHM:['Honda','هوندا'],JH4:['Acura','أكيورا'],
+JM1:['Mazda','مازدا'],JM3:['Mazda (SUV)','مازدا (SUV)'],JF1:['Subaru','سوبارو'],JF2:['Subaru','سوبارو'],JS3:['Suzuki','سوزوكي'],JS2:['Suzuki','سوزوكي'],
+JA3:['Mitsubishi','ميتسوبيشي'],JA4:['Mitsubishi','ميتسوبيشي'],JMB:['Mitsubishi','ميتسوبيشي'],MR0:['Toyota (Thailand)','تويوتا (تايلاند)'],MMM:['Chevrolet (Thailand)','شيفروليه (تايلاند)'],
+'4T1':['Toyota (USA)','تويوتا (أمريكا)'],'5TD':['Toyota (USA)','تويوتا (أمريكا)'],'1N4':['Nissan (USA)','نيسان (أمريكا)'],'5J6':['Honda (USA)','هوندا (أمريكا)'],'1HG':['Honda (USA)','هوندا (أمريكا)']};
+const REG={J:['Japan','اليابان'],W:['Germany','ألمانيا'],S:['United Kingdom','بريطانيا'],V:['France/Spain','فرنسا/إسبانيا'],Z:['Italy','إيطاليا'],K:['Korea','كوريا'],L:['China','الصين'],M:['Thailand/India','تايلاند/الهند'],T:['Czechia/Switzerland','التشيك/سويسرا'],
+1:['USA','أمريكا'],2:['Canada','كندا'],3:['Mexico','المكسيك'],4:['USA','أمريكا'],5:['USA','أمريكا'],6:['Australia','أستراليا'],9:['Brazil','البرازيل']};
+const lx=a=>a?(L==='ar'?a[1]:a[0]):'';
+function vinYear(c){const k='ABCDEFGHJKLMNPRSTVWXY123456789',i=k.indexOf(c);if(i<0)return '';return i<=17?2010+i:1980+i}
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const NHTSA=['Make','Model','Trim','ModelYear','BodyClass','DriveType','EngineModel','DisplacementL','EngineCylinders','FuelTypePrimary','TransmissionStyle','Doors','PlantCountry'];
+/* S.spec holds [labelKey, value | {k:key}] so it can be re-rendered in either language */
+async function decodeSpec(){
+  S.spec=[];S.specKind=null;
+  const v=S.vin;if(!v||v.length!==17){setStatus();return}
+  if(S.sim){
+    S.spec=[['f_Make','Mercedes-Benz'],['f_Model','S 500 (W221)'],['f_ModelYear',2008],['f_BodyClass',{k:'sBody'}],['f_Engine',{k:'sEngine'}],['f_EngineCylinders',8],['f_TransmissionStyle',{k:'sTrans'}],['f_DriveType',{k:'sDrive'}],['f_PlantCountry',{k:'sPlant'}]];
+    S.specKind='simNote';setStatus();return}
+  const mk=WMI[v.slice(0,3)],y=vinYear(v[9]);
+  S.spec.push(['specMakeVin',mk?{wmi:v.slice(0,3)}:{k:'unknown'}]);
+  if(y)S.spec.push(['specYearApprox',y]);
+  if(REG[v[0]])S.spec.push(['specRegion',{reg:v[0]}]);
+  S.specKind='fetching';setStatus();
+  try{
+    const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);
+    const r=await fetch('https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/'+v+'?format=json',{signal:c.signal});
+    clearTimeout(tm);
+    const d=(await r.json()).Results[0]||{};
+    const rows=NHTSA.filter(k=>d[k]&&String(d[k]).trim()).map(k=>['f_'+k,k==='DisplacementL'?(+d[k]).toFixed(1):d[k]]);
+    if(rows.length>=3){S.spec=rows;S.specKind=null}
+    else S.specKind='nhtsaNone';
+  }catch(e){S.specKind='nhtsaFail'}
+  setStatus();
+}
+function specVal(x){
+  if(x&&typeof x==='object'){if(x.k)return t(x.k);if(x.wmi)return lx(WMI[x.wmi]);if(x.reg)return lx(REG[x.reg])}
+  return x;
+}
+
+function onDisc(){if(!tr)return;tr=null;S.live=false;setStatus();msg(t('lost'),'bad')}
+async function disconnect(){const x=tr;tr=null;S.live=false;if(x)try{await x.close()}catch(e){}setStatus()}
+
+function setStatus(){
+  const on=!!tr;
+  $('#stat').textContent=on?t('conn'):t('disc');$('#stat').className='pill'+(on?' on':'');
+  $('#bOff').style.display=on?'':'none';
+  $('#bLive').textContent=S.live?t('bLiveStop'):t('bLive');
+  const v=$('#veh');v.style.display=on?'':'none';
+  if(on){
+    $('#vehBody').innerHTML='<table><tr><td>'+t('vehProto')+'</td><td>'+esc(protoName(S.proto))+'</td></tr>'+
+      '<tr><td>'+t('vehVin')+'</td><td><bdi dir="ltr">'+esc(S.vin||t('na'))+'</bdi></td></tr>'+
+      '<tr><td>'+t('vehMake')+'</td><td>'+(S.vin?(isMb()?t('mbYes'):t('notMb')):'—')+'</td></tr>'+
+      '<tr><td>'+t('vehSup')+'</td><td>'+S.sup.size+'</td></tr>'+
+      (S.spec||[]).map(r=>'<tr><td>'+esc(t(r[0]))+'</td><td>'+esc(specVal(r[1]))+'</td></tr>').join('')+'</table>'+
+      (S.specKind?'<p class="mut">'+t(S.specKind)+'</p>':'');
+  }
+}
+async function connect(kind){
+  await run(async()=>{
+    if(tr)await disconnect();
+    msg(t('connecting'));
+    S.sim=kind==='sim';tr=kind==='ble'?await connectBle():kind==='ser'?await connectSerial():kind==='wifi'?await connectWifi():connectSim();
+    try{await initElm();await detectPids();await readVin();await readMil()}
+    catch(e){await disconnect();throw e}
+    setStatus();buildLive();decodeSpec();
+    msg(t('connected')+(isMb()?t('mbCar'):''),'ok');
+  });
+}
+
+/* ---------- DTC ---------- */
+const DESC={P0100:['MAF sensor circuit','دائرة حساس تدفق الهواء MAF'],P0101:['MAF sensor range/performance','حساس MAF خارج النطاق'],
+P0113:['Intake air temp sensor: high input','حساس حرارة هواء السحب: جهد عالي'],P0117:['Coolant temp sensor: low input','حساس حرارة التبريد: جهد منخفض'],P0118:['Coolant temp sensor: high input','حساس حرارة التبريد: جهد عالي'],
+P0131:['O2 sensor B1S1: low voltage','حساس أكسجين B1S1: جهد منخفض'],P0171:['System too lean (Bank 1)','خليط فقير (Bank 1)'],P0172:['System too rich (Bank 1)','خليط غني (Bank 1)'],
+P0174:['System too lean (Bank 2)','خليط فقير (Bank 2)'],P0175:['System too rich (Bank 2)','خليط غني (Bank 2)'],
+P0300:['Random/multiple cylinder misfire','احتراق عشوائي / متعدد السلندرات'],
+P0335:['Crankshaft position sensor','حساس عمود المرفق (Crankshaft)'],P0340:['Camshaft position sensor','حساس عمود الكامات (Camshaft)'],
+P0420:['Catalyst efficiency below threshold (Bank 1)','كفاءة الكتلايزر منخفضة (Bank 1)'],P0430:['Catalyst efficiency below threshold (Bank 2)','كفاءة الكتلايزر منخفضة (Bank 2)'],
+P0440:['EVAP system','نظام التبخير EVAP'],P0442:['EVAP system small leak','تسريب صغير في نظام EVAP'],P0455:['EVAP system large leak','تسريب كبير في نظام EVAP'],
+P0500:['Vehicle speed sensor','حساس سرعة السيارة'],P0505:['Idle control system','نظام التحكم بالسرعة الخاملة'],
+P0562:['System voltage low','جهد النظام منخفض'],P0563:['System voltage high','جهد النظام عالي'],P0606:['Control module processor fault','خلل معالج وحدة التحكم'],
+P0700:['Transmission control system fault','خلل في نظام ناقل الحركة'],P0841:['Transmission fluid pressure sensor/switch A: range/performance','حساس/مفتاح ضغط زيت ناقل الحركة (A): خارج النطاق'],
+U0073:['CAN bus off','ناقل CAN متوقف'],U0100:['Lost communication with engine control module','فقد الاتصال مع وحدة المحرك'],U0121:['Lost communication with ABS module','فقد الاتصال مع وحدة ABS']};
+for(let n=1;n<=6;n++)DESC['P030'+n]=['Cylinder '+n+' misfire','احتراق خاطئ سلندر '+n];
+const desc=c=>{c=c.split('-')[0];return DESC[c]?lx(DESC[c]):(c[1]==='0'?t('genericDesc'):t('mfrDesc'))};
+const dtcRow=c=>{
+  const code=c.split('-')[0],mk=isMb()?' mercedes':'',q=encodeURIComponent(code+mk);
+  return '<div class="dtc"><b>'+c+'</b><span>'+desc(c)+'<br><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q='+q+'">'+t('lImg')+'</a> · <a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+q+'">'+t('lYt')+'</a> · <a target="_blank" rel="noopener" href="https://www.google.com/search?q='+q+'">'+t('lGg')+'</a></span></div>'};
+function renderDtc(el,list){
+  el.className='';
+  el.innerHTML=list.length?list.map(c=>dtcRow(c)).join(''):'<span style="color:var(--ok)">'+t('noDtc')+'</span>';
+}
+function renderDtcAll(){if(!S.lastDtc)return;renderDtc($('#dS'),S.lastDtc.st);renderDtc($('#dP'),S.lastDtc.pe);renderDtc($('#dM'),S.lastDtc.pm)}
+async function doRead(){
+  const st=await readDtc('03'),pe=await readDtc('07');
+  let pm=[];try{pm=await readDtc('0A')}catch(e){}
+  S.lastDtc={st,pe,pm};
+  renderDtcAll();
+  await readMil();
+  msg(t('readDone'),'ok');
+}
+async function doClear(){
+  if(!confirm(t('clearConfirm')))return;
+  const l=await raw('04',8000);
+  if(!messages(l).some(m=>m[0]===0x44))throw new Error(t('clearFail')+l.join(' '));
+  msg(t('clearOk'),'ok');
+  await doRead();
+}
+
+/* ---------- Live ---------- */
+const PIDS=[
+{id:'0C',u:'rpm',len:2,f:d=>(d[0]*256+d[1])/4,max:7000},
+{id:'0D',u:'km/h',len:1,f:d=>d[0],max:240},
+{id:'05',u:'°C',len:1,f:d=>d[0]-40,max:130},
+{id:'04',u:'%',len:1,f:d=>d[0]*100/255,max:100},
+{id:'11',u:'%',len:1,f:d=>d[0]*100/255,max:100},
+{id:'0F',u:'°C',len:1,f:d=>d[0]-40,max:80},
+{id:'2F',u:'%',len:1,f:d=>d[0]*100/255,max:100},
+{id:'42',u:'V',len:2,f:d=>(d[0]*256+d[1])/1000,max:16,dec:1},
+{id:'5C',u:'°C',len:1,f:d=>d[0]-40,max:150},
+{id:'0B',u:'kPa',len:1,f:d=>d[0],max:255},
+{id:'10',u:'g/s',len:2,f:d=>(d[0]*256+d[1])/100,max:300,dec:1},
+{id:'1F',u:'s',len:2,f:d=>d[0]*256+d[1],max:3600}];
+const pname=p=>t('p'+p.id);
+const fmt=(p,v)=>v.toFixed(p.dec||0);
+function showVal(p,v){const a=$('#v'+p.id),b=$('#b'+p.id);if(!a)return;a.innerHTML=fmt(p,v)+'<small> '+p.u+'</small>';b.style.width=Math.min(100,v/p.max*100)+'%'}
+function buildLive(){
+  if(!tr){$('#grid').innerHTML='';return}
+  $('#grid').innerHTML=PIDS.filter(p=>S.sup.has(parseInt(p.id,16))).map(p=>
+    '<div class="g"><div class="mut">'+pname(p)+'</div><div class="v" id="v'+p.id+'">—<small> '+p.u+'</small></div><div class="bar"><i id="b'+p.id+'"></i></div></div>').join('')||'<p class="mut">'+t('noPids')+'</p>';
+  for(const p of PIDS)if(S.snap[p.id]!==undefined)showVal(p,S.snap[p.id]);
+}
+async function liveLoop(){
+  while(S.live&&tr){
+    for(const p of PIDS){
+      if(!S.live||!tr)break;
+      if(!S.sup.has(parseInt(p.id,16)))continue;
+      try{
+        const d=await pid(p.id);
+        if(d&&d.length>=p.len){const v=p.f(d);S.snap[p.id]=v;showVal(p,v)}
+      }catch(e){log(t('errLog')+e.message)}
+    }
+    await sleep(100);
+  }
+  S.live=false;setStatus();
+}
+
+/* ---------- Mercedes / UDS ---------- */
+const ecuName=id=>id===0x7E0?t('ecm'):id===0x7E1?t('tcm'):'';
+const hx=n=>n.toString(16).toUpperCase().padStart(3,'0');
+async function setTarget(id){await raw('ATSH'+hx(id));await raw('ATCRA'+hx(id+8))}
+async function resetTarget(){await raw('ATCRA');await raw('ATSH7DF');await raw('ATSP0')}
+function renderProg(){$('#prog').textContent=S.prog?(S.prog.done?t('scanDone'):t('scanning')+hx(S.prog.id)+' …'):''}
+async function scanExt(){
+  if(!S.isCan)throw new Error(t('notCan'));
+  const [a,b]=$('#range').value.split('-').map(x=>parseInt(x,16));
+  S.ext=[];S.scanned=false;$('#extOut').innerHTML='';
+  await raw('ATSP6');
+  try{
+    for(let k=a;k<=b;k++){
+      const id=0x700+k;
+      S.prog={id};renderProg();
+      await setTarget(id);
+      const l=await raw('1902FF',1500);
+      for(const m of messages(l)){
+        if(m[0]===0x59&&m[1]===0x02){
+          const codes=[];
+          for(let i=3;i+3<m.length;i+=4)codes.push(dtcName(m[i],m[i+1])+'-'+h2(m[i+2]));
+          S.ext.push({id,codes,ok:true});break;
+        }
+        if(m[0]===0x7F){S.ext.push({id,codes:[],ok:false,nrc:h2(m[2]||0)});break}
+      }
+    }
+  }finally{await resetTarget();S.prog={done:true};renderProg()}
+  S.scanned=true;renderExt();
+}
+function renderExt(){
+  $('#extOut').innerHTML=S.ext.length?S.ext.map(x=>
+    '<div class="card"><h2>'+hx(x.id)+' — '+(ecuName(x.id)||t('unkEcu'))+'</h2>'+
+    (x.ok?(x.codes.length?x.codes.map(c=>dtcRow(c)).join(''):'<span style="color:var(--ok)">'+t('noDtc')+'</span>')
+      :'<span class="mut">'+t('extUnsup')+x.nrc+')</span>')+
+    (x.ok?'<div class="row"><button class="b dng" onclick="clearExt('+x.id+')">'+t('bClearUnit')+'</button></div>':'')+'</div>').join('')
+    :'<div class="card mut">'+t('extNone')+'</div>';
+}
+async function clearExt(id){await run(async()=>{
+  if(!confirm(t('clearUnitConfirm')+hx(id)+(L==='ar'?'؟':'?')))return;
+  await raw('ATSP6');
+  try{await setTarget(id);const l=await raw('14FFFFFF',5000);
+    if(!messages(l).some(m=>m[0]===0x54))throw new Error(t('clearFail')+l.join(' '));
+  }finally{await resetTarget()}
+  msg(t('clearUnitOk'),'ok');
+})}
+
+/* ---------- Report ---------- */
+let reportText='';
+async function genReport(){
+  if(!tr)throw new Error(t('notConn'));
+  const was=S.live;S.live=false;await sleep(300);
+  await readMil();
+  const st=await readDtc('03'),pe=await readDtc('07');let pm=[];try{pm=await readDtc('0A')}catch(e){}
+  const vals=[];
+  for(const p of PIDS){if(!S.sup.has(parseInt(p.id,16)))continue;
+    try{const d=await pid(p.id);if(d&&d.length>=p.len)vals.push([p.id,fmt(p,p.f(d))+' '+p.u])}catch(e){}}
+  S.rep={st,pe,pm,vals,date:new Date(),vin:S.vin,mb:!!isMb(),proto:S.proto,mil:S.mil,milN:S.milN,ext:JSON.parse(JSON.stringify(S.ext))};
+  renderReport();
+  msg(t('repOk'),'ok');
+  if(was){S.live=true;liveLoop()}
+}
+function renderReport(){
+  const R=S.rep;if(!R)return;
+  const when=R.date.toLocaleString(L==='ar'?'ar-AE':'en-GB');
+  const vinS=(R.vin||t('na'))+(R.mb?' ('+t('mbYes').replace(' ✔','')+')':'');
+  const milS=R.mil===null?'—':R.mil?t('milOnShort')+' ('+R.milN+' '+t('faultsWord')+')':t('milOffShort');
+  const T=[];
+  const lst=(h,a)=>T.push(h+': '+(a.length?a.map(c=>c+' - '+desc(c)).join(' | '):t('none')));
+  T.push(t('repTitle')+' — '+when);
+  T.push('VIN: '+vinS);T.push(t('vehProto')+': '+protoName(R.proto));T.push(t('milLbl')+': '+milS);
+  lst(t('stored'),R.st);lst(t('pending'),R.pe);lst(t('permanent'),R.pm);
+  if(R.ext.length){T.push(t('extHdr'));R.ext.forEach(x=>T.push(hx(x.id)+' '+ecuName(x.id)+': '+(x.ok?(x.codes.length?x.codes.join(', '):t('noFaults')):t('unsupp'))))}
+  T.push('— '+t('sensHdr')+' —');R.vals.forEach(v=>T.push(t('p'+v[0])+': '+v[1]));
+  reportText=T.join('\n');
+  const Lr=(h,a)=>'<tr><td>'+h+'</td><td>'+(a.length?a.map(c=>'<b>'+c+'</b> '+desc(c)).join('<br>'):t('noneOk'))+'</td></tr>';
+  $('#report').className='card';$('#report').removeAttribute('data-i18n');
+  $('#report').innerHTML='<h2>'+t('repTitle')+'</h2><p class="mut">'+when+'</p><table>'+
+    '<tr><td>VIN</td><td><bdi dir="ltr">'+esc(vinS)+'</bdi></td></tr>'+
+    '<tr><td>'+t('vehProto')+'</td><td>'+esc(protoName(R.proto))+'</td></tr>'+
+    '<tr><td>'+t('milLbl')+'</td><td>'+milS+'</td></tr>'+
+    Lr(t('stored'),R.st)+Lr(t('pending'),R.pe)+Lr(t('permanent'),R.pm)+
+    R.ext.map(x=>'<tr><td>'+hx(x.id)+' '+(ecuName(x.id)||t('unit'))+'</td><td>'+(x.ok?(x.codes.length?x.codes.join('<br>'):t('noFaults')+' ✔'):t('unsupp'))+'</td></tr>').join('')+
+    '</table><h2 style="margin-top:14px">'+t('sensHdr')+'</h2><table>'+R.vals.map(v=>'<tr><td>'+t('p'+v[0])+'</td><td>'+v[1]+'</td></tr>').join('')+'</table>';
+}
+
+/* ---------- Language ---------- */
+function applyLang(){
+  document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';
+  document.title=t('title');$('#h1').textContent='🚗 '+t('title');$('#bLang').textContent=t('langBtn');
+  document.querySelectorAll('[data-i18n]').forEach(e=>{e.textContent=t(e.dataset.i18n)});
+  document.querySelectorAll('[data-i18n-html]').forEach(e=>{e.innerHTML=t(e.dataset.i18nHtml)});
+  setStatus();renderMil();renderDtcAll();buildLive();renderProg();
+  if(S.scanned)renderExt();
+  if(S.rep)renderReport();
+}
+$('#bLang').onclick=()=>{L=L==='ar'?'en':'ar';try{localStorage.setItem('lang',L)}catch(e){}applyLang()};
+
+/* ---------- UI wiring ---------- */
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button,.tab').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');$('#'+b.dataset.t).classList.add('on')});
+$('#bBle').onclick=()=>connect('ble');
+$('#bSer').onclick=()=>connect('ser');
+$('#bWifi').onclick=()=>connect('wifi');
+$('#bSim').onclick=()=>connect('sim');
+/* When the page is served by the relay itself, the relay address is this origin */
+try{if(location.protocol==='http:'&&$('#relayUrl')&&!$('#relayUrl').value)$('#relayUrl').value=location.origin}catch(e){}
+$('#bOff').onclick=()=>run(disconnect);
+const need=f=>()=>run(async()=>{if(!tr)throw new Error(t('notConn'));await f()});
+$('#bRead').onclick=need(doRead);
+$('#bClear').onclick=need(doClear);
+$('#bLive').onclick=need(async()=>{S.live=!S.live;setStatus();if(S.live)liveLoop()});
+$('#bScan').onclick=need(scanExt);
+$('#bRep').onclick=()=>run(genReport);
+$('#bPrint').onclick=()=>window.print();
+$('#bCopy').onclick=()=>run(async()=>{if(!reportText)throw new Error(t('genFirst'));await navigator.clipboard.writeText(reportText);msg(t('copied'),'ok')});
+applyLang();
+</script>
+</body>
+</html>
