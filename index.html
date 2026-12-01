@@ -13,7 +13,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:12p
 h1{font-size:18px;margin:0}h2{font-size:16px;margin:0 0 8px}
 .pill{padding:3px 12px;border-radius:99px;background:#2a3441;font-size:13px}.pill.on{background:#12402a;color:var(--ok)}
 nav{display:flex;overflow-x:auto;border-bottom:1px solid var(--line)}
-nav button{flex:1;min-width:90px;background:none;border:0;color:var(--mut);padding:12px 8px;font:inherit;cursor:pointer;border-bottom:3px solid transparent}
+nav button{flex:1 1 0;min-width:0;background:none;border:0;color:var(--mut);padding:12px 4px;font:inherit;font-size:14px;cursor:pointer;border-bottom:3px solid transparent;overflow-wrap:anywhere}
 nav button.on{color:var(--ac);border-color:var(--ac)}
 main{max-width:860px;margin:auto;padding:14px}
 .tab{display:none}.tab.on{display:block}
@@ -131,7 +131,7 @@ bLive:'ابدأ القراءة المباشرة',bLiveStop:'إيقاف القر�
 hMb:'فحص وحدات التحكم الإضافية (تجريبي)',
 tipMb:'الفحص العادي OBD-II يقرأ أعطال المحرك والانبعاثات فقط. أعطال مرسيدس الأخرى (ABS/ESP، الوسائد الهوائية، ناقل الحركة، SAM، الإضاءة…) تحتاج بروتوكول UDS على عناوين CAN خاصة بكل موديل. هذي الميزة ترسل طلب قراءة أعطال UDS لمجموعة عناوين وتعرض اللي يرد. النتيجة تعتمد على الموديل وجودة جهاز ELM327 (النسخ المقلّدة غالباً ضعيفة هنا). للتشخيص الكامل لمرسيدس يُفضّل جهاز مخصص (مثل Xentry).',
 optQuick:'عناوين المحرك والناقل 7E0–7E7 (سريع)',optWide:'مسح واسع 700–7DF (حوالي دقيقة)',bScan:'فحص الوحدات',
-bRep:'إنشاء تقرير فحص كامل',bPrint:'طباعة / PDF',bCopy:'نسخ النص',repHint:'اضغط «إنشاء تقرير فحص كامل».',
+bRep:'إنشاء تقرير فحص كامل',bPrint:'طباعة / PDF',bCopy:'نسخ النص',repHint:'اضغط «إنشاء تقرير فحص كامل».',repGen:'جاري إنشاء التقرير…',
 notConn:'اتصل بالسيارة أول.',errNotConn:'غير متصل',errTimeout:'انتهت المهلة: ',errLog:'خطأ: ',
 noResp:'لا استجابة من السيارة (',
 noReplyCar:'ما فيه رد من السيارة. تأكد أن الإشعال ON وأن الجهاز مركّب زين في منفذ OBD.',
@@ -185,7 +185,7 @@ bLive:'Start live reading',bLiveStop:'Stop reading',liveWarn:'Don’t watch the 
 hMb:'Extra control-unit scan (experimental)',
 tipMb:'Standard OBD-II only reads engine and emissions faults. Other Mercedes modules (ABS/ESP, airbags, transmission, SAM, lighting…) need the UDS protocol on model-specific CAN addresses. This feature sends a UDS read-faults request to a range of addresses and shows whichever ones reply. Results depend on the model and the quality of your ELM327 adapter (clones are often weak here). For full Mercedes diagnostics a dedicated tool (e.g. Xentry) is recommended.',
 optQuick:'Engine & transmission addresses 7E0–7E7 (quick)',optWide:'Wide scan 700–7DF (about a minute)',bScan:'Scan modules',
-bRep:'Generate full report',bPrint:'Print / PDF',bCopy:'Copy text',repHint:'Press “Generate full report”.',
+bRep:'Generate full report',bPrint:'Print / PDF',bCopy:'Copy text',repHint:'Press “Generate full report”.',repGen:'Generating report…',
 notConn:'Connect to the car first.',errNotConn:'Not connected',errTimeout:'Timeout: ',errLog:'Error: ',
 noResp:'No response from the car (',
 noReplyCar:'No reply from the car. Make sure the ignition is ON and the adapter is firmly plugged into the OBD port.',
@@ -617,7 +617,11 @@ async function clearExt(id){await run(async()=>{
 let reportText='';
 async function genReport(){
   if(!tr)throw new Error(t('notConn'));
-  const was=S.live;S.live=false;await sleep(300);
+  const b=$('#bRep');b.disabled=true;
+  $('#report').innerHTML='<p class="mut">'+t('repGen')+'</p>';
+  const was=S.live;S.live=false;
+  try{
+  await sleep(300);
   await readMil();
   const st=await readDtc('03'),pe=await readDtc('07');let pm=[];try{pm=await readDtc('0A')}catch(e){}
   const vals=[];
@@ -626,6 +630,7 @@ async function genReport(){
   S.rep={st,pe,pm,vals,date:new Date(),vin:S.vin,mb:!!isMb(),proto:S.proto,mil:S.mil,milN:S.milN,ext:JSON.parse(JSON.stringify(S.ext))};
   renderReport();
   msg(t('repOk'),'ok');
+  }finally{b.disabled=false}
   if(was){S.live=true;liveLoop()}
 }
 function renderReport(){
