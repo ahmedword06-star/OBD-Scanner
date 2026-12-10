@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10151d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>فاحص السيارة OBD-II</title>
 <style>
 :root{--bg:#0e1319;--card:#161e28;--card2:#1b2531;--line:#26313f;--tx:#eef2f6;--mut:#93a3b5;--ac:#d9a441;--ac2:#f0c169;--ok:#3ddc84;--warn:#ffb020;--bad:#ff6b6b;--r:16px}
@@ -962,5 +966,6 @@ $('#bPrint').onclick=()=>window.print();
 $('#bCopy').onclick=()=>run(async()=>{if(!reportText)throw new Error(t('genFirst'));await navigator.clipboard.writeText(reportText);msg(t('copied'),'ok')});
 applyLang();
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
