@@ -179,7 +179,7 @@ bRep:'إنشاء تقرير فحص كامل',bPrint:'طباعة / PDF',bCopy:'ن
 notConn:'اتصل بالسيارة أول.',errNotConn:'غير متصل',errTimeout:'انتهت المهلة: ',errLog:'خطأ: ',
 noResp:'لا استجابة من السيارة (',
 noReplyCar:'ما فيه رد من السيارة. تأكد أن الإشعال ON وأن الجهاز مركّب زين في منفذ OBD.',
-noWebBt:'المتصفح ما يدعم Web Bluetooth. استخدم Chrome (أندرويد/كمبيوتر).',
+noWebBt:'المتصفح ما يدعم Web Bluetooth. استخدم Chrome (أندرويد/كمبيوتر).',bleSearch:'جاري البحث عن أجهزة بلوتوث قريبة… اختر جهازك من القائمة اللي تطلع',bleOff:'البلوتوث مطفي في الجهاز — شغّله وحاول مرة ثانية',bleNone:'ما لقينا أجهزة قريبة أو ما اخترت جهاز. تأكد القطعة مشغّلة وقريبة، وحاول مرة ثانية',
 noChar:'ما لقيت قناة كتابة/استقبال. الجهاز غالباً بلوتوث كلاسيكي وليس BLE.',
 noSerial:'المتصفح ما يدعم Web Serial. استخدم Chrome أو Edge على كمبيوتر.',
 lost:'انقطع الاتصال',
@@ -240,7 +240,7 @@ bRep:'Generate full report',bPrint:'Print / PDF',bCopy:'Copy text',repHint:'Pres
 notConn:'Connect to the car first.',errNotConn:'Not connected',errTimeout:'Timeout: ',errLog:'Error: ',
 noResp:'No response from the car (',
 noReplyCar:'No reply from the car. Make sure the ignition is ON and the adapter is firmly plugged into the OBD port.',
-noWebBt:'This browser doesn’t support Web Bluetooth. Use Chrome (Android/desktop).',
+noWebBt:'This browser doesn’t support Web Bluetooth. Use Chrome (Android/desktop).',bleSearch:'Searching for nearby Bluetooth devices… pick yours from the list',bleOff:'Bluetooth is off on this device — turn it on and try again',bleNone:'No nearby devices found, or none selected. Make sure the adapter is on and close, then try again',
 noChar:'No read/write channel found. The adapter is probably classic Bluetooth, not BLE.',
 noSerial:'This browser doesn’t support Web Serial. Use Chrome or Edge on a computer.',
 lost:'Connection lost',
@@ -405,7 +405,18 @@ function renderReadiness(){
 /* ---------- Transports ---------- */
 async function connectBle(){
   if(!navigator.bluetooth)throw new Error(t('noWebBt'));
-  const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[0xFFF0,0xFFE0,0x18F0,0xFFE5,0xFFE9,'e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455']});
+  if(navigator.bluetooth.getAvailability){
+    const avail=await navigator.bluetooth.getAvailability().catch(()=>true);
+    if(!avail)throw new Error(t('bleOff'));
+  }
+  msg(t('bleSearch'));
+  let dev;
+  try{
+    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[0xFFF0,0xFFE0,0x18F0,0xFFE5,0xFFE9,'e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455']});
+  }catch(e){
+    if(e&&e.name==='NotFoundError')throw new Error(t('bleNone'));
+    throw new Error((e&&e.name?e.name+': ':'')+(e&&e.message?e.message:e));
+  }
   S.devName=dev.name||'';
   const srv=await dev.gatt.connect();let W=null,N=null;
   for(const s of await srv.getPrimaryServices()){
